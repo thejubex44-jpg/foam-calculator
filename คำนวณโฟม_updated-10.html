@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Fire Foam Calculator — NFPA 11</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* ── Warm light background ── */
+  --bg:#f4f6f9;
+  --panel:#ffffff;
+  --card:#ffffff;
+  --card2:#f8f9fb;
+  --bdr:#e2e7ef;
+  --bdr2:#cdd5e0;
+
+  /* ── Brand colors — fire theme ── */
+  --A:#d97706;        /* amber/fire — selected, highlight */
+  --Ad:#fef3c7;       /* amber tint */
+  --Ab:#fbbf24;       /* amber border */
+  --B:#1d6fcc;        /* blue — secondary, mobile */
+  --Bd:#dbeafe;
+  --Bb:#93c5fd;
+  --G:#047857;        /* green — cooling, ok */
+  --Gd:#d1fae5;
+  --Gb:#6ee7b7;
+  --P:#6d28d9;        /* purple — spill */
+  --Pd:#ede9fe;
+  --Pb:#c4b5fd;
+  --R:#b91c1c;        /* red — danger */
+  --Rd:#fee2e2;
+  --O:#c2410c;        /* orange */
+
+  /* ── Text hierarchy ── */
+  --tx:#1a2332;       /* primary — very readable */
+  --tx2:#4b5d74;      /* secondary */
+  --tx3:#8295aa;      /* muted/hint */
+  --tx-inv:#ffffff;   /* text on dark */
+
+  /* ── Sidebar left ── */
+  --inp-bg:#fafbfc;
+  --inp-bdr:#e2e7ef;
+
+  --f:'Sarabun',sans-serif;
+  --m:'IBM Plex Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--f);background:var(--bg);color:var(--tx);min-height:100vh;font-size:15px;line-height:1.5}
+
+/* HEADER */
+.hdr{background:#1e2d45;border-bottom:1px solid #263d5c;padding:0 18px;height:54px;
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:300;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.hdr-ico{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#f59e0b,#dc2626);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.hdr-t{font-size:15px;font-weight:700;color:#f0f4fa;letter-spacing:-.2px}
+.hdr-s{font-size:11px;color:#7a9bb5;display:none}
+@media(min-width:600px){.hdr-s{display:block}}
+.hdr-b{margin-left:auto;font-family:var(--m);font-size:10px;font-weight:600;
+  background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.4);
+  color:#fbbf24;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.hdr-rt{font-family:var(--m);font-size:10px;font-weight:700;
+  background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);
+  color:#10b981;padding:4px 10px;border-radius:20px;white-space:nowrap;
+  animation:pulse-rt 2s ease-in-out infinite}
+@keyframes pulse-rt{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* LAYOUT */
+.layout{display:flex;flex-direction:column;min-height:calc(100vh - 54px)}
+@media(min-width:900px){
+  .layout{flex-direction:row}
+  .inp-panel{width:440px;flex-shrink:0;border-right:2px solid var(--bdr)}
+  .res-panel{flex:1;overflow-y:auto;min-width:0}
+}
+
+/* Mobile tab nav */
+.tab-nav{display:flex;background:#fff;border-bottom:2px solid var(--bdr);
+  position:sticky;top:54px;z-index:200;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+@media(min-width:900px){.tab-nav{display:none}}
+.tab-btn{flex:1;padding:12px 8px;text-align:center;font-size:13px;font-weight:600;
+  color:var(--tx2);border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;
+  user-select:none;margin-bottom:-2px}
+.tab-btn.on{color:var(--A);border-bottom-color:var(--A)}
+
+.inp-panel{background:var(--inp-bg);overflow-y:auto;padding:18px 16px 52px}
+.inp-panel.mob-hidden{display:none}
+@media(min-width:900px){.inp-panel.mob-hidden{display:block}}
+.res-panel{background:var(--bg);padding:18px 16px 64px}
+.res-panel.mob-hidden{display:none}
+@media(min-width:900px){.res-panel.mob-hidden{display:block}}
+
+/* Section labels */
+.slbl{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
+  color:var(--tx3);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+.slbl:first-child{margin-top:0}
+.slbl::after{content:'';flex:1;height:1px;background:var(--bdr)}
+.slbl-num{background:var(--A);color:#fff;font-size:10px;font-weight:800;
+  width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;
+  justify-content:center;flex-shrink:0}
+
+/* TAB CARDS */
+.tg{display:grid;gap:7px}
+.tg.c2{grid-template-columns:1fr 1fr}
+.tg.c3{grid-template-columns:1fr 1fr 1fr}
+
+.tc{background:#fff;border:2px solid var(--bdr);border-radius:11px;
+  padding:10px 8px 9px;cursor:pointer;transition:all .15s ease;text-align:center;
+  position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tc:hover{border-color:var(--bdr2);box-shadow:0 3px 8px rgba(0,0,0,.08);transform:translateY(-1px)}
+.tc:active{transform:scale(.97);box-shadow:none}
+.tc.selA{border-color:var(--A);background:var(--Ad);box-shadow:0 2px 8px rgba(217,119,6,.15)}
+.tc.selB{border-color:var(--B);background:var(--Bd);box-shadow:0 2px 8px rgba(29,111,204,.12)}
+.tc.selG{border-color:var(--G);background:var(--Gd);box-shadow:0 2px 8px rgba(4,120,87,.12)}
+.tc .ti{font-size:20px;display:block;margin-bottom:4px;line-height:1}
+.tc .tt{font-size:12px;font-weight:700;color:var(--tx);line-height:1.3}
+.tc .ts{font-size:9.5px;color:var(--tx3);margin-top:3px;line-height:1.4}
+.tc .tpill{font-family:var(--m);font-size:9.5px;font-weight:700;color:var(--A);margin-top:5px;
+  background:rgba(217,119,6,.1);border-radius:4px;padding:2px 6px;display:inline-block;border:1px solid rgba(217,119,6,.2)}
+.tc.selA .tt{color:var(--A)}
+.tc.selA .tpill{background:rgba(217,119,6,.15);border-color:var(--A)}
+.tc.selB .tt{color:var(--B)}.tc.selB .tpill{color:var(--B);background:var(--Bd);border-color:var(--Bb)}
+.tc.selG .tt{color:var(--G)}.tc.selG .tpill{color:var(--G);background:var(--Gd);border-color:var(--Gb)}
+
+.ar-bdg{position:absolute;top:6px;right:6px;font-family:var(--m);font-size:8.5px;font-weight:700;
+  background:#fff3cd;color:#92400e;border:1px solid #fcd34d;border-radius:4px;padding:1px 4px}
+
+/* INPUTS */
+.ifield{margin-bottom:12px}
+.ifield label{font-size:12px;font-weight:600;color:var(--tx2);display:block;margin-bottom:5px}
+.irow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.iw{display:flex;align-items:center;background:#fff;border:1.5px solid var(--bdr);
+  border-radius:8px;overflow:hidden;transition:border-color .15s;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.iw:focus-within{border-color:var(--B);box-shadow:0 0 0 3px rgba(29,111,204,.1)}
+.iw input,.iw select{flex:1;padding:9px 11px;background:transparent;border:none;color:var(--tx);
+  font-size:13px;font-family:var(--m);outline:none;min-width:0}
+.iw select{font-family:var(--f);font-size:13px}
+.iw .u{padding:0 10px;color:var(--tx3);font-size:10px;border-left:1.5px solid var(--bdr);
+  white-space:nowrap;font-family:var(--m);background:#f8f9fb}
+select option{background:#fff;color:var(--tx)}
+input::placeholder{color:var(--tx3)}
+
+/* Live dim box */
+.dimbox{background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px 14px;margin-top:9px;display:none}
+.dimbox .dl{font-size:10px;font-weight:700;color:#166534;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.dimbox .dv{font-family:var(--m);font-size:11.5px;color:#1a2332;line-height:2}
+.dimbox .dv b{color:#047857;font-weight:700}
+
+.dtinfo{font-size:11px;margin-top:6px;font-family:var(--f);display:none;padding:8px 12px;
+  border-radius:8px;font-weight:500;line-height:1.5}
+.dtinfo.fixed-dt{background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e}
+.dtinfo.fuel-dt{background:#dbeafe;border:1.5px solid #93c5fd;color:#1d4ed8}
+.dtinfo.no-dt{background:#f3f4f6;border:1.5px solid var(--bdr);color:var(--tx3)}
+
+/* Buttons */
+.cbtn{width:100%;margin-top:16px;padding:14px;border:none;border-radius:11px;
+  background:linear-gradient(135deg,#d97706,#b45309);color:#fff;font-weight:700;font-size:15px;
+  font-family:var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  gap:9px;transition:all .2s;box-shadow:0 3px 12px rgba(180,83,9,.3);letter-spacing:.2px}
+.cbtn:hover{background:linear-gradient(135deg,#b45309,#92400e);box-shadow:0 5px 16px rgba(180,83,9,.4);transform:translateY(-1px)}
+.cbtn:active{transform:scale(.98);box-shadow:none}
+.rbtn{width:100%;margin-top:8px;padding:11px;border:1.5px solid var(--bdr);border-radius:11px;
+  background:#fff;color:var(--tx2);font-size:13px;font-family:var(--f);cursor:pointer;
+  transition:all .15s;font-weight:500}
+.rbtn:hover{border-color:var(--bdr2);color:var(--tx);background:var(--card2)}
+
+/* RESULT PANEL */
+.empty-st{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:50vh;gap:14px;color:var(--tx3);text-align:center;padding:24px}
+.empty-st .ei{font-size:52px;opacity:.25}
+.empty-st .et{font-size:16px;font-weight:700;color:var(--tx2)}
+.empty-st .es{font-size:13px;max-width:240px;line-height:1.7;color:var(--tx3)}
+
+#resArea{display:none}
+#resArea.show{display:block;animation:fu .3s ease}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.res-hdr{margin-bottom:16px;padding-bottom:14px;border-bottom:2px solid var(--bdr)}
+.res-title{font-size:18px;font-weight:800;color:var(--tx);letter-spacing:-.3px}
+.res-sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{display:inline-flex;align-items:center;font-size:11px;padding:4px 10px;border-radius:20px;
+  font-weight:600;background:var(--Bd);color:var(--B);border:1px solid var(--Bb)}
+
+/* Config row in result */
+.cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:600px){.cfg-row{grid-template-columns:1fr}}
+.cfg-box{background:#fff;border:1.5px solid var(--bdr);border-radius:12px;padding:14px;
+  box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.cfg-lbl{font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:10px;
+  display:flex;align-items:center;gap:6px}
+
+/* Summary grid */
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}
+@media(min-width:600px){.sgrid{grid-template-columns:repeat(3,1fr)}}
+.sc{background:#fff;border:1.5px solid var(--bdr);border-radius:10px;padding:12px 13px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.sc .sl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.4px}
+.sc .sv{font-family:var(--m);font-size:19px;font-weight:800;margin:4px 0 2px;letter-spacing:-.5px}
+.sc .su{font-size:10px;color:var(--tx3);font-weight:500}
+.sc.a{border-color:var(--Ab);background:var(--Ad)}.sc.a .sv{color:var(--A)}.sc.a .sl{color:#92400e}
+.sc.b{border-color:var(--Bb);background:var(--Bd)}.sc.b .sv{color:var(--B)}.sc.b .sl{color:#1e40af}
+.sc.g{border-color:var(--Gb);background:var(--Gd)}.sc.g .sv{color:var(--G)}.sc.g .sl{color:#065f46}
+.sc.p{border-color:var(--Pb);background:var(--Pd)}.sc.p .sv{color:var(--P)}.sc.p .sl{color:#4c1d95}
+
+/* Result sections */
+.rsec{background:#fff;border:1.5px solid var(--bdr);border-radius:12px;margin-bottom:12px;
+  overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.rshdr{padding:11px 16px;display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;
+  border-bottom:1px solid var(--bdr);transition:background .15s;background:#f8f9fb}
+.rshdr:hover{background:#f0f2f5}
+.rsdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rstit{font-size:12px;font-weight:700;letter-spacing:.3px;flex:1;color:var(--tx)}
+.rschev{color:var(--tx3);font-size:11px;transition:transform .2s}
+.rshdr.coll .rschev{transform:rotate(-90deg)}
+.rsbody.hidden{display:none}
+
+/* Result rows */
+.rrow{display:grid;grid-template-columns:150px 1fr auto 60px;gap:4px;align-items:center;
+  padding:9px 16px;border-bottom:1px solid #f0f2f5;font-size:12.5px}
+@media(max-width:640px){
+  .rrow{grid-template-columns:1fr auto;grid-template-rows:auto auto}
+  .rrow .rl{grid-column:1;font-size:11.5px;align-self:center}
+  .rrow .rf{grid-column:1/3;font-size:9.5px;color:var(--tx3);font-family:var(--m);padding-bottom:2px;padding-top:1px}
+  .rrow .rv{grid-column:2;grid-row:1;align-self:center}
+  .rrow .ru{display:none}
+}
+.rrow:last-child{border-bottom:none}
+.rrow:hover{background:#fafbfc}
+.rrow .rl{color:var(--tx2);font-size:12.5px;font-weight:500}
+.rrow .rf{font-family:var(--m);font-size:10px;color:var(--tx3)}
+.rrow .rv{font-family:var(--m);font-size:13px;font-weight:700;text-align:right;color:var(--tx)}
+.rrow .ru{font-size:10px;color:var(--tx3);text-align:right;font-weight:500}
+.rrow.ha{background:#fffbeb}.rrow.ha .rv{color:var(--A)}.rrow.ha .rl{color:#78350f;font-weight:600}
+.rrow.hb{background:#eff6ff}.rrow.hb .rv{color:var(--B)}.rrow.hb .rl{color:#1e3a8a;font-weight:600}
+.rrow.hg{background:#f0fdf4}.rrow.hg .rv{color:var(--G)}.rrow.hg .rl{color:#14532d;font-weight:600}
+.rrow.hp{background:#faf5ff}.rrow.hp .rv{color:var(--P)}.rrow.hp .rl{color:#3b0764;font-weight:600}
+.rrow.sep{background:#f4f6f9;border-top:1px solid var(--bdr)}
+.rrow.sep .rl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px}
+
+/* Pump cards */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px}
+@media(max-width:500px){.pgrid{grid-template-columns:1fr}}
+.pcard{background:var(--card2);border:1.5px solid var(--bdr);border-radius:9px;padding:13px}
+.pcard .pl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.4px}
+.pcard .pv{font-family:var(--m);font-size:17px;font-weight:800;margin:4px 0 3px;color:var(--tx)}
+.pcard .ps{font-size:11px;color:var(--tx2)}
+.pcard.ok{border-color:var(--Gb);background:var(--Gd)}.pcard.ok .pv{color:var(--G)}
+.pcard.fail{border-color:#fca5a5;background:var(--Rd)}.pcard.fail .pv{color:var(--R)}
+
+.rbtn2{width:100%;margin-top:9px;padding:9px;border:1.5px solid var(--Bb);border-radius:8px;
+  background:var(--Bd);color:var(--B);font-size:12px;font-family:var(--f);cursor:pointer;
+  font-weight:700;transition:all .15s}
+.rbtn2:hover{background:#bfdbfe}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-ico">🔥</div>
+  <div>
+    <div class="hdr-t">Fire Foam Calculator</div>
+    <div class="hdr-s">โปรแกรมคำนวณน้ำยาโฟมดับเพลิง — NFPA 11 / IP Code Part 19</div>
+  </div>
+  <span class="hdr-b">NFPA 11 · 2024</span>
+  <span class="hdr-rt" id="rtBadge" style="display:none">⚡ Real-time</span>
+</header>
+
+<!-- MOBILE TAB SWITCHER -->
+<div class="tab-nav">
+  <div class="tab-btn on" id="tabIn" onclick="showTab('in')">⚙️ ข้อมูลนำเข้า</div>
+  <div class="tab-btn" id="tabOut" onclick="showTab('out')">📊 ผลการคำนวณ</div>
+</div>
+
+<div class="layout">
+
+<!-- ══════════ LEFT INPUT PANEL ══════════ -->
+<div class="inp-panel" id="inpPanel">
+
+  <div class="slbl"><span class="slbl-num">1</span>ชนิดถัง (Tank Type)</div>
+
+  <!-- Step 1a: Tank Type — Fixed Cone vs Floating Roof -->
+  <div class="tg c2" id="tankTypeGrp" style="margin-bottom:9px">
+    <div class="tc" id="tt_cone" onclick="selTankType('cone',this)">
+      <span class="ti">🏭</span>
+      <div class="tt">Fixed Cone</div>
+      <div class="ts">Fixed Cone / Dome Roof</div>
+    </div>
+    <div class="tc" id="tt_floating" onclick="selTankType('floating',this)">
+      <span class="ti">🛢️</span>
+      <div class="tt">Floating Roof &amp; Steel Deck</div>
+      <div class="ts">EFR / IFR / Steel Deck</div>
+    </div>
+  </div>
+
+  <!-- Step 1b: Application Method for Fixed Cone -->
+  <div id="coneMethodBox" style="display:none;margin-bottom:9px">
+    <div style="font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:6px;display:flex;align-items:center;gap:6px">
+      <span style="background:var(--A);color:#fff;border-radius:4px;padding:1px 7px;font-size:10px">Fixed Cone</span>
+      <span>เลือกวิธีการฉีดโฟม (Application Method)</span>
+    </div>
+    <div class="tg c2" id="coneMethodGrp">
+      <div class="tc" id="cm_chamber" onclick="selRoof('cone',this,'chamber')">
+        <span class="ti">🔴</span>
+        <div class="tt">Foam Chamber</div>
+        <div class="ts">Fixed Foam Discharge Outlet</div>
+        <div class="tpill">4.1 LPM/m²</div>
+      </div>
+      <div class="tc" id="cm_surface_cone" onclick="selRoof('surface_cone',this,'surface')">
+        <span class="ar-bdg">9.8</span><span class="ti">💥</span>
+        <div class="tt">Full Surface</div>
+        <div class="ts">Mobile / Open Top Burn</div>
+        <div class="tpill">9.8 LPM/m²</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1b: Application Method for Floating Roof -->
+  <div id="floatingMethodBox" style="display:none;margin-bottom:9px">
+    <div style="font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:6px;display:flex;align-items:center;gap:6px">
+      <span style="background:var(--B);color:#fff;border-radius:4px;padding:1px 7px;font-size:10px">Floating Roof</span>
+      <span>เลือกวิธีการฉีดโฟม (Application Method)</span>
+    </div>
+    <div class="tg c2" id="floatingMethodGrp">
+      <div class="tc" id="fm_foamdam" onclick="selRoof('efr',this,'foamdam')">
+        <span class="ar-bdg">12.2</span><span class="ti">🌀</span>
+        <div class="tt">Foam Dam</div>
+        <div class="ts">EFR — External Float · DT20</div>
+        <div class="tpill">12.2 LPM/m²</div>
+      </div>
+      <div class="tc" id="fm_surface_float" onclick="selRoof('surface',this,'surface')">
+        <span class="ar-bdg">9.8</span><span class="ti">🔴</span>
+        <div class="tt">Full Surface</div>
+        <div class="ts">IFR / Steel Deck / Open Top</div>
+        <div class="tpill">9.8 LPM/m²</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden anchor elements to avoid JS errors for legacy references -->
+  <div id="roofGrp" style="display:none"></div>
+
+  <!-- EFR Foam Dam width -->
+  <div id="efrBox" style="display:none;margin-top:8px">
+    <div class="ifield">
+      <label>ความกว้าง Foam Dam (≤ 0.61 m)</label>
+      <div class="iw"><input type="number" id="foamDamW" value="0.61" min="0.05" step="0.01" oninput="onDim()"><span class="u">m</span></div>
+    </div>
+  </div>
+
+  <!-- Hidden spill sub-type (no longer selectable from input, but kept for JS compatibility) -->
+  <div id="spillRackBox" style="display:none">
+    <div class="tg c2" id="spillSubGrp">
+      <div class="tc" id="ss_afff"></div>
+      <div class="tc" id="ss_arafff41"></div>
+      <div class="tc" id="ss_fp"></div>
+      <div class="tc" id="ss_alc"></div>
+    </div>
+  </div>
+  <!-- Hidden spill type anchors for JS -->
+  <div id="spillTypeGrp" style="display:none">
+    <div class="tc" id="r_spill_rack"></div>
+    <div class="tc" id="r_spill_diked"></div>
+  </div>
+
+  <!-- 2. SHAPE & SIZE -->
+  <div class="slbl"><span class="slbl-num">2</span>รูปทรงและขนาดถัง</div>
+
+  <div id="dimCircle">
+    <div class="ifield">
+      <label>เส้นผ่านศูนย์กลาง Diameter (D)</label>
+      <div class="iw"><input type="number" id="diameter" placeholder="40" min="0" step="0.1" oninput="onDim()"><span class="u">m</span></div>
+    </div>
+  </div>
+  <!-- Hidden rect inputs for JS compatibility -->
+  <div id="dimRect" style="display:none">
+    <div class="irow">
+      <div class="ifield"><label>กว้าง (W)</label>
+        <div class="iw"><input type="number" id="dW" placeholder="10" min="0" step="0.1" oninput="onDim()"><span class="u">m</span></div>
+      </div>
+      <div class="ifield"><label>ยาว (L)</label>
+        <div class="iw"><input type="number" id="dL" placeholder="10" min="0" step="0.1" oninput="onDim()"><span class="u">m</span></div>
+      </div>
+    </div>
+  </div>
+  <!-- Hidden circle selector for JS compat -->
+  <div id="s_circle" style="display:none"></div>
+  <div id="s_rect" style="display:none"></div>
+  <div id="dimHBox" style="display:none">
+    <div class="ifield">
+      <label>ความสูงถัง / Shell Height (H) — สำหรับคำนวณพื้นที่ผิว</label>
+      <div class="iw"><input type="number" id="dH" placeholder="12" min="0" step="0.1" oninput="onDim()"><span class="u">m</span></div>
+    </div>
+  </div>
+
+  <div class="dimbox" id="dimBox">
+    <div class="dl">📐 ขนาดถัง — คำนวณ Live</div>
+    <div class="dv" id="dimVal">—</div>
+  </div>
+
+  <!-- 3. FUEL TYPE — dynamic cards based on roof type -->
+  <div class="slbl"><span class="slbl-num">3</span>ประเภทเชื้อเพลิง (Discharge Time) — ความไวไฟ</div>
+  <div class="tg c2" id="fuelGrp">
+
+    <div class="tc" id="f_low30" onclick="selFuel('low30',this)" style="display:none">
+      <span class="ti">🟢</span>
+      <div class="tt">ไวไฟน้อย</div>
+      <div class="ts">Flash Point &gt; 37.8°C</div>
+      <div class="tpill" style="color:var(--G);background:var(--Gd)">DT = 30 นาที</div>
+    </div>
+
+    <div class="tc" id="f_low50" onclick="selFuel('low50',this)" style="display:none">
+      <span class="ti">🟡</span>
+      <div class="tt">ไวไฟน้อย</div>
+      <div class="ts">Flash Point &gt; 37.8°C</div>
+      <div class="tpill" style="color:var(--O);background:rgba(249,115,22,.1)">DT = 50 นาที</div>
+    </div>
+
+    <div class="tc" id="f_high55" onclick="selFuel('high55',this)" style="display:none">
+      <span class="ti">🔴</span>
+      <div class="tt">ไวไฟมาก / น้ำมันดิบ</div>
+      <div class="ts">Flash Point &lt; 37.8°C</div>
+      <div class="tpill" style="color:var(--R);background:rgba(239,68,68,.1)">DT = 55 นาที</div>
+    </div>
+
+    <div class="tc" id="f_high65" onclick="selFuel('high65',this)" style="display:none">
+      <span class="ti">🔥</span>
+      <div class="tt">ไวไฟมาก / น้ำมันดิบ</div>
+      <div class="ts">Flash Point &lt; 37.8°C</div>
+      <div class="tpill" style="color:#ff4444;background:rgba(239,68,68,.15)">DT = 65 นาที</div>
+    </div>
+
+  </div>
+  <div id="fuelNote" style="display:none;font-size:11.5px;padding:7px 12px;border-radius:8px;margin-top:6px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;font-weight:500"></div>
+  <div class="dtinfo" id="dtInfo"></div>
+
+  <!-- 4. FOAM TYPE -->
+  <div class="slbl"><span class="slbl-num">4</span>ประเภทน้ำยาโฟม (Foam Type) &amp; ความเข้มข้น</div>
+
+  <!-- Polar solvent guide box -->
+  <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;padding:10px 13px;margin-bottom:10px;font-size:11.5px;line-height:1.7;color:#78350f">
+    <div style="font-weight:800;margin-bottom:3px">📋 แนวทางเลือกน้ำยาโฟม (ตาม NFPA 11)</div>
+    <div>• <strong>ไวไฟน้อย</strong> (Flash Point &gt; 37.8°C) &amp; สารสมาส Polar Solvent <strong>≤ 10%</strong> → ใช้ <strong style="color:#1d6fcc">AFFF</strong></div>
+    <div>• <strong>ไวไฟมาก/น้ำมันดิบ</strong> (Flash Point &lt; 37.8°C) &amp; สาร Polar Solvent <strong>&gt; 10%</strong> → ใช้ <strong style="color:#047857">AR-AFFF</strong></div>
+  </div>
+
+  <div class="tg c2" style="margin-bottom:7px">
+    <div class="tc" id="fm_AFFF" onclick="selFoam('AFFF',this)">
+      <span class="ti">💧</span>
+      <div class="tt">AFFF</div>
+      <div class="ts">สารสมาส ≤ 10% · Hydrocarbon</div>
+      <div style="font-size:9.5px;color:var(--B);margin-top:4px;background:var(--Bd);border-radius:4px;padding:2px 6px;display:inline-block;border:1px solid var(--Bb)">Aqueous Film Forming</div>
+    </div>
+    <div class="tc" id="fm_ARAFFF" onclick="selFoam('AR-AFFF',this)">
+      <span class="ti">🫧</span>
+      <div class="tt">AR-AFFF</div>
+      <div class="ts">สาร Polar Solvent &gt; 10%</div>
+      <div style="font-size:9.5px;color:var(--G);margin-top:4px;background:var(--Gd);border-radius:4px;padding:2px 6px;display:inline-block;border:1px solid var(--Gb)">Alcohol Resistant</div>
+    </div>
+  </div>
+  <div class="tg c1" style="margin-bottom:7px">
+    <div class="tc" id="fm_FP" onclick="selFoam('Fluoroprotein',this)">
+      <span class="ti">🌊</span><div class="tt">Fluoroprotein (FP / FFFP)</div><div class="ts">ใช้สำหรับ Subsurface Injection หรือ Spill</div>
+    </div>
+  </div>
+  <div class="tg c2" style="margin-top:7px">
+    <div class="tc" id="c_3" onclick="selConc('0.03',this)">
+      <div class="tt" style="font-family:var(--m);font-size:17px">3%</div><div class="ts">Standard</div>
+    </div>
+    <div class="tc" id="c_6" onclick="selConc('0.06',this)">
+      <div class="tt" style="font-family:var(--m);font-size:17px">6%</div><div class="ts">High Conc.</div>
+    </div>
+  </div>
+
+  <!-- 5. OPTIONAL INFO -->
+  <div class="slbl"><span class="slbl-num">5</span>ข้อมูลเพิ่มเติม</div>
+  <div class="ifield">
+    <label>ชื่อถัง / Tank Tag</label>
+    <div class="iw"><input type="text" id="tankTag" placeholder="เช่น T-001 NGL Tank" style="font-family:var(--f)" oninput="tryAutoCalc()"></div>
+  </div>
+
+  <!-- Water Tank — required -->
+  <div class="ifield">
+    <label style="color:var(--R);font-weight:700">⚠️ ปริมาณน้ำทั้งหมดที่มีอยู่ <span style="font-weight:400;color:var(--tx2)">(จำเป็นต้องกรอก)</span></label>
+    <div class="iw" style="border-color:var(--R)"><input type="number" id="waterTankM3" placeholder="เช่น 22000" min="0" step="0.1" oninput="checkWaterInput()"><span class="u">m³</span></div>
+    <!-- Hidden field in liters for calculation compatibility -->
+    <input type="hidden" id="waterTank" value="0">
+    <div id="waterM3Display" style="display:none;margin-top:5px;padding:6px 11px;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:8px;font-size:11.5px;color:#1d4ed8;font-weight:600">
+      💧 = <span id="waterLiterVal">0</span> ลิตร
+    </div>
+    <div id="waterWarn" style="display:none;font-size:11px;color:var(--R);margin-top:4px;font-weight:600">⚠️ กรุณากรอกปริมาณน้ำก่อนคำนวณ</div>
+  </div>
+
+  <!-- Fire Pumps multi-select -->
+  <div class="ifield">
+    <label style="font-weight:700">🔩 เลือก Fire Pump (เลือกได้มากกว่า 1 ตัว)</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px" id="pumpSelGrp">
+      <div class="tc" id="pump_A" onclick="togglePump('A',this)" style="padding:10px 8px">
+        <div class="tt" style="font-size:12px">ปั๊ม A</div>
+        <div class="tpill">950 m³/hr</div>
+        <div class="ts" style="font-size:9.5px;margin-top:3px">15,833 LPM</div>
+      </div>
+      <div class="tc" id="pump_B" onclick="togglePump('B',this)" style="padding:10px 8px">
+        <div class="tt" style="font-size:12px">ปั๊ม B</div>
+        <div class="tpill">950 m³/hr</div>
+        <div class="ts" style="font-size:9.5px;margin-top:3px">15,833 LPM</div>
+      </div>
+      <div class="tc" id="pump_C" onclick="togglePump('C',this)" style="padding:10px 8px">
+        <div class="tt" style="font-size:12px">ปั๊ม C</div>
+        <div class="tpill">1,022 m³/hr</div>
+        <div class="ts" style="font-size:9.5px;margin-top:3px">17,033 LPM</div>
+      </div>
+      <div class="tc" id="pump_D" onclick="togglePump('D',this)" style="padding:10px 8px">
+        <div class="tt" style="font-size:12px">ปั๊ม D</div>
+        <div class="tpill">1,022 m³/hr</div>
+        <div class="ts" style="font-size:9.5px;margin-top:3px">17,033 LPM</div>
+      </div>
+    </div>
+    <div id="pumpSummary" style="margin-top:7px;font-size:11.5px;padding:7px 12px;border-radius:8px;background:var(--Bd);border:1.5px solid var(--Bb);color:var(--B);font-weight:600;display:none"></div>
+  </div>
+
+  <button class="cbtn" onclick="calculate()">📊 ดูผลการคำนวณ</button>
+  <button class="rbtn" onclick="resetAll()">🔄 รีเซ็ตทั้งหมด</button>
+
+</div><!-- end inp-panel -->
+
+<!-- ══════════ RIGHT RESULT PANEL ══════════ -->
+<div class="res-panel mob-hidden" id="resPanel">
+
+  <div class="empty-st" id="emptySt">
+    <div class="ei">🚒</div>
+    <div class="et">รอข้อมูล...</div>
+    <div class="es">กรอกข้อมูลด้านซ้าย แล้วกด ⚡ คำนวณผล</div>
+  </div>
+
+  <div id="resArea">
+
+    <div class="res-hdr">
+      <div class="res-title" id="resTitle">ผลการคำนวณ</div>
+      <div class="res-sub" id="resSub"></div>
+    </div>
+
+    <!-- Inline Config: Water Cooling + Mobile System -->
+    <div class="cfg-row" id="cfgRow" style="display:none">
+
+      <!-- Water Cooling Selector -->
+      <div class="cfg-box">
+        <div class="cfg-lbl">💧 ระบบน้ำหล่อเย็น — เลือกประเภทที่ต้องการ</div>
+        <div class="tg c2" style="gap:5px">
+          <div class="tc selG" id="wc_oil" onclick="selCool('oil',this)" style="padding:7px 5px">
+            <span class="ti" style="font-size:15px">🛢️</span>
+            <div class="tt" style="font-size:10.5px">Oil Tank</div>
+            <div class="tpill" style="font-size:8px;color:var(--G);background:var(--Gd)">2.0 LPM/m²</div>
+          </div>
+          <div class="tc" id="wc_vessel" onclick="selCool('vessel',this)" style="padding:7px 5px">
+            <span class="ti" style="font-size:15px">⚗️</span>
+            <div class="tt" style="font-size:10.5px">Pressure Vessel</div>
+            <div class="tpill" style="font-size:8px">10.2 LPM/m²</div>
+          </div>
+          <div class="tc" id="wc_pump_eq" onclick="selCool('pump',this)" style="padding:7px 5px">
+            <span class="ti" style="font-size:15px">⚙️</span>
+            <div class="tt" style="font-size:10.5px">Pumps/Compressors</div>
+            <div class="tpill" style="font-size:8px">20.4 LPM/m²</div>
+          </div>
+          <div class="tc" id="wc_pool" onclick="selCool('pool',this)" style="padding:7px 5px">
+            <span class="ti" style="font-size:15px">🔥</span>
+            <div class="tt" style="font-size:10.5px">Pool Fires</div>
+            <div class="tpill" style="font-size:8px">12.2 LPM/m²</div>
+          </div>
+        </div>
+        <!-- Cool comparison bars — populated by JS -->
+        <div id="coolCompare" style="display:none;margin-top:9px;padding:9px 11px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:9px">
+          <div style="font-size:10px;font-weight:800;color:#166534;letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px">📊 เปรียบเทียบ AP ทุกประเภทถัง</div>
+          <div id="coolBars"></div>
+        </div>
+      </div>
+
+      <!-- Mobile System Selector -->
+      <div class="cfg-box">
+        <div class="cfg-lbl">🚒 ระบบเคลื่อนที่ — ตั้งค่าอุปกรณ์</div>
+
+        <!-- Monitor only -->
+        <div style="margin-bottom:8px">
+          <div class="tc selB" id="mob_monitor" style="padding:7px 5px">
+            <span class="ti" style="font-size:15px">🚒</span>
+            <div class="tt" style="font-size:10.5px">Foam Monitor</div>
+            <div class="tpill" style="font-size:8px;color:var(--B);background:var(--Bd)">9.8 LPM/m²</div>
+          </div>
+        </div>
+
+        <!-- Pump summary in result panel -->
+        <div id="resPumpInfo" style="font-size:11px;margin-bottom:8px;padding:7px 10px;background:var(--Bd);border-radius:7px;color:var(--B);font-weight:600;display:none"></div>
+
+        <!-- Flow & count inputs -->
+        <div class="irow" style="gap:6px">
+          <div>
+            <div style="font-size:11px;color:var(--tx2);font-weight:600;margin-bottom:4px">อัตราไหล/ตัว</div>
+            <div class="iw"><input type="number" id="mobFlowD" value="1900" min="100" step="10" oninput="tryAutoCalc()"><span class="u">LPM</span></div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--tx2);font-weight:600;margin-bottom:4px">จำนวน Monitor</div>
+            <div class="iw">
+              <select id="mobCntD" onchange="tryAutoCalc()">
+                <option value="1">1 ตัว</option><option value="2">2 ตัว</option>
+                <option value="3" selected>3 ตัว</option><option value="4">4 ตัว</option>
+                <option value="5">5 ตัว</option><option value="6">6 ตัว</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <button class="rbtn2" onclick="recalc()">↻ คำนวณใหม่</button>
+      </div>
+
+    </div><!-- end cfgRow -->
+
+    <div class="sgrid" id="sumGrid"></div>
+    <!-- Water Status Box — populated by JS -->
+    <div id="waterStatusBox" style="display:none;margin-bottom:14px"></div>
+    <!-- AP comparison bar chart — populated by JS -->
+    <div id="apCompareSection" style="display:none;margin-bottom:14px;background:#fff;border:1.5px solid var(--bdr);border-radius:12px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+      <div style="font-size:12px;font-weight:800;color:var(--A);letter-spacing:.5px;margin-bottom:12px">🔶 APPLICATION POINT — เปรียบเทียบทุกระบบ (LPM)</div>
+      <div id="apBars"></div>
+    </div>
+    <div id="resSecs"></div>
+    <div id="pumpSec"></div>
+
+  </div><!-- end resArea -->
+
+</div><!-- end res-panel -->
+</div><!-- end layout -->
+
+<script>
+// ── CONFIG ──
+const ROOF={
+  cone:        {ar:4.1,  fixedDt:null, label:'Fixed Cone / Dome Roof — Foam Chamber'},
+  efr:         {ar:12.2, fixedDt:20,   label:'Floating Roof — Foam Dam (EFR)'},
+  ifr:         {ar:4.1,  fixedDt:20,   label:'Internal Floating Roof'},
+  surface:     {ar:9.8,  fixedDt:null, label:'Full Surface — Mobile (Foam Monitors)'},
+  spill_rack:  {ar:4.1,  fixedDt:15,   label:'Spill Loading Rack'},  // AR overridden by sub-type
+  spill_diked: {ar:6.5,  fixedDt:30,   label:'Spill Diked'},
+};
+const FUEL={
+  low30: {dt:30,label:'ไวไฟน้อย (DT 30 min)'},
+  low50: {dt:50,label:'ไวไฟน้อย (DT 50 min)'},
+  high55:{dt:55,label:'ไวไฟมาก (DT 55 min)'},
+  high65:{dt:65,label:'ไวไฟมาก (DT 65 min)'},
+};
+const COOL={
+  oil:   {ar:2.0, label:'Oil Tank',                                       ref:'IP Code Part 19 §7.5'},
+  vessel:{ar:10.2,label:'Pressure Vessel',                                ref:'NFPA 15 §7.4'},
+  pump:  {ar:20.4,label:'Pumps, Compressors & Related Equipment',         ref:'NFPA 15 §7.3'},
+  pool:  {ar:12.2,label:'Flammable & Combustible Liquid Pool Fires',      ref:'NFPA 15 §7.3'},
+};
+// Pump specs
+const PUMP_SPECS={
+  A:{m3hr:950,  lpm:Math.round(950*1000/60)},
+  B:{m3hr:950,  lpm:Math.round(950*1000/60)},
+  C:{m3hr:1022, lpm:Math.round(1022*1000/60)},
+  D:{m3hr:1022, lpm:Math.round(1022*1000/60)},
+};
+
+// State
+const S={roof:null,fuel:null,shape:null,foam:null,conc:null,cool:'oil',mob:'monitor',pumps:new Set(),spillSub:null,spillSubAR:4.1,spillSubLabel:''};
+
+// ── MOBILE TAB ──
+function showTab(t){
+  document.getElementById('inpPanel').classList.toggle('mob-hidden',t==='out');
+  document.getElementById('resPanel').classList.toggle('mob-hidden',t==='in');
+  ['tabIn','tabOut'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById(t==='in'?'tabIn':'tabOut').classList.add('on');
+}
+
+// ── FUEL CARDS visibility based on roof ──
+// Roofs with fixed DT (no fuel selection needed)
+const FIXED_DT_ROOFS = ['efr','ifr','spill_rack','spill_diked'];
+
+function updateFuelCards(){
+  const roof=S.roof;
+  const fuelSection=document.getElementById('fuelGrp');
+  const fuelSlbl=document.querySelector('.slbl:nth-of-type(2)');
+  const noteEl=document.getElementById('fuelNote');
+
+  // If roof has fixed DT, hide all fuel cards
+  if(roof && FIXED_DT_ROOFS.includes(roof)){
+    ['f_low30','f_low50','f_high55','f_high65'].forEach(id=>{
+      document.getElementById(id).style.display='none';
+    });
+    S.fuel=null;
+    ['f_low30','f_low50','f_high55','f_high65'].forEach(id=>document.getElementById(id).classList.remove('selA'));
+    noteEl.style.display='none';
+    // Show info that DT is fixed
+    const rcfg=ROOF[roof];
+    const dtInfo=document.getElementById('dtInfo');
+    dtInfo.style.display='block';
+    dtInfo.className='dtinfo fixed-dt';
+    dtInfo.innerHTML=`⏱ <strong>DT = ${rcfg.fixedDt} นาที</strong> — คงที่สำหรับประเภทถังนี้ ไม่ต้องเลือกประเภทเชื้อเพลิง`;
+    return;
+  }
+
+  // cone: show 30 & 55 only; surface: show 50 & 65 only
+  const show30 = !roof || roof==='cone';
+  const show50 = !roof || roof==='surface';
+  const show55 = !roof || roof==='cone';
+  const show65 = !roof || roof==='surface';
+
+  document.getElementById('f_low30').style.display = show30?'block':'none';
+  document.getElementById('f_low50').style.display = show50?'block':'none';
+  document.getElementById('f_high55').style.display = show55?'block':'none';
+  document.getElementById('f_high65').style.display = show65?'block':'none';
+
+  if(roof==='cone'){
+    noteEl.style.display='block';
+    noteEl.innerHTML='ℹ️ Fixed Cone: เลือก DT <strong>30 นาที</strong> (ไวไฟน้อย &gt;37.8°C) หรือ <strong>55 นาที</strong> (ไวไฟมาก/น้ำมันดิบ &lt;37.8°C)';
+  } else if(roof==='surface'){
+    noteEl.style.display='block';
+    noteEl.innerHTML='ℹ️ Full Surface: เลือก DT <strong>50 นาที</strong> (ไวไฟน้อย &gt;37.8°C) หรือ <strong>65 นาที</strong> (ไวไฟมาก/น้ำมันดิบ &lt;37.8°C)';
+  } else {
+    noteEl.style.display='none';
+  }
+
+  // Clear fuel selection if currently selected fuel is hidden
+  if(S.fuel){
+    const fuelEl=document.getElementById('f_'+S.fuel);
+    if(fuelEl && fuelEl.style.display==='none'){
+      S.fuel=null;
+      ['f_low30','f_low50','f_high55','f_high65'].forEach(id=>document.getElementById(id).classList.remove('selA'));
+    }
+  }
+}
+
+// ── SELECTORS ──
+// ── TANK TYPE STEP 1 ──
+function selTankType(type, el){
+  // Clear all method selections
+  S.roof = null;
+  ['cm_chamber','cm_surface_cone','fm_foamdam','fm_surface_float'].forEach(id=>{
+    const e=document.getElementById(id);if(e)e.classList.remove('selA','selB','selG');
+  });
+  // Highlight selected tank type
+  ['tt_cone','tt_floating'].forEach(id=>document.getElementById(id).classList.remove('selA','selB'));
+  el.classList.add('selA');
+  // Show/hide method boxes
+  document.getElementById('coneMethodBox').style.display = type==='cone'?'block':'none';
+  document.getElementById('floatingMethodBox').style.display = type==='floating'?'block':'none';
+  // Hide EFR box if switching away
+  document.getElementById('efrBox').style.display = 'none';
+  document.getElementById('spillRackBox').style.display = 'none';
+  // Reset spill types highlight
+  ['r_spill_rack','r_spill_diked'].forEach(id=>{
+    const e=document.getElementById(id);if(e)e.classList.remove('selA','selB');
+  });
+  updateFuelCards();
+  updateDtInfo();
+  onDim();
+  tryAutoCalc();
+}
+
+function selRoof(v,el,context){
+  S.roof=v;
+  // Clear method highlights based on context
+  if(context==='chamber'||context==='surface'){
+    ['cm_chamber','cm_surface_cone'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA');});
+    ['fm_foamdam','fm_surface_float'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA');});
+  }
+  if(context==='foamdam'||context==='surface'){
+    ['fm_foamdam','fm_surface_float'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA');});
+    ['cm_chamber','cm_surface_cone'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA');});
+  }
+  if(context==='spill'){
+    ['r_spill_rack','r_spill_diked'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA','selB');});
+    // Also clear tank type step
+    ['tt_cone','tt_floating'].forEach(id=>document.getElementById(id).classList.remove('selA','selB'));
+    document.getElementById('coneMethodBox').style.display='none';
+    document.getElementById('floatingMethodBox').style.display='none';
+  }
+  el.classList.add('selA');
+  document.getElementById('efrBox').style.display=v==='efr'?'block':'none';
+  document.getElementById('spillRackBox').style.display=v==='spill_rack'?'block':'none';
+  // Reset spill sub on roof change
+  if(v!=='spill_rack'){
+    S.spillSub=null; S.spillSubAR=4.1; S.spillSubLabel='';
+    document.querySelectorAll('#spillSubGrp .tc').forEach(e=>e.classList.remove('selA'));
+  }
+  // For surface_cone, treat as 'surface' in ROOF config
+  if(v==='surface_cone') S.roof='surface';
+  updateFuelCards();
+  updateDtInfo();
+  onDim();
+  tryAutoCalc();
+}
+function selSpillSub(id,ar,label,icon,el){
+  S.spillSub=id; S.spillSubAR=ar; S.spillSubLabel=label;
+  // Update ROOF AR dynamically
+  ROOF['spill_rack'].ar=ar;
+  ROOF['spill_rack'].label=`Spill Loading Rack — ${label}`;
+  document.querySelectorAll('#spillSubGrp .tc').forEach(e=>e.classList.remove('selA'));
+  el.classList.add('selA');
+  // Update the parent card badge and pill (in spillTypeGrp)
+  const parentCard=document.querySelector('#spillTypeGrp #r_spill_rack');
+  if(parentCard){
+    const bdg=parentCard.querySelector('.ar-bdg');if(bdg)bdg.textContent=ar;
+    const pill=parentCard.querySelector('.tpill');if(pill)pill.textContent=ar+' LPM/m²';
+    const ts=parentCard.querySelector('.ts');if(ts)ts.textContent=label+' · DT 15 นาที';
+  }
+  updateDtInfo();
+  tryAutoCalc();
+}
+function selFuel(v,el){
+  S.fuel=v;
+  ['f_low30','f_low50','f_high55','f_high65'].forEach(id=>document.getElementById(id).classList.remove('selA'));
+  el.classList.add('selA');
+  updateDtInfo();
+  tryAutoCalc();
+}
+function updateDtInfo(){
+  const el=document.getElementById('dtInfo');
+  if(!S.roof&&!S.fuel){el.style.display='none';return;}
+  const rcfg=S.roof?ROOF[S.roof]:null;
+  const fcfg=S.fuel?FUEL[S.fuel]:null;
+  const isFixed=rcfg&&rcfg.fixedDt!==null;
+  // Fixed-DT roofs are handled by updateFuelCards — don't override
+  if(isFixed) return;
+  const dt=fcfg?fcfg.dt:'—';
+  el.style.display='block';
+  el.className='dtinfo';
+  if(fcfg){
+    el.classList.add('fuel-dt');
+    el.innerHTML=`⏱ <strong>DT = ${dt} นาที</strong> — ${fcfg.label}`;
+  } else {
+    el.classList.add('no-dt');
+    el.textContent='กรุณาเลือกประเภทเชื้อเพลิงเพื่อกำหนด DT';
+  }
+}
+function selShape(v,el){
+  S.shape='circle';
+  document.getElementById('dimCircle').style.display='block';
+  document.getElementById('dimRect').style.display='none';
+  document.getElementById('dimHBox').style.display='block';
+  onDim();
+  tryAutoCalc();
+}
+function selFoam(v,el){
+  S.foam=v;
+  ['fm_AFFF','fm_ARAFFF','fm_FP'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA','selB','selG');});
+  el.classList.add('selB');
+  tryAutoCalc();
+}
+function selConc(v,el){
+  S.conc=v;
+  ['c_3','c_6'].forEach(id=>document.getElementById(id).classList.remove('selA','selB'));
+  el.classList.add('selB');
+  tryAutoCalc();
+}
+function selCool(v,el){
+  S.cool=v;
+  ['wc_oil','wc_vessel','wc_pump_eq','wc_pool'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('selA','selG');});
+  el.classList.add('selG');
+  tryAutoCalc();
+}
+function togglePump(id,el){
+  if(S.pumps.has(id)){S.pumps.delete(id);el.classList.remove('selB');}
+  else{S.pumps.add(id);el.classList.add('selB');}
+  updatePumpSummary();
+  tryAutoCalc();
+}
+function updatePumpSummary(){
+  const s=document.getElementById('pumpSummary');
+  if(S.pumps.size===0){s.style.display='none';return;}
+  const totalLpm=[...S.pumps].reduce((sum,id)=>sum+PUMP_SPECS[id].lpm,0);
+  const totalM3=[...S.pumps].reduce((sum,id)=>sum+PUMP_SPECS[id].m3hr,0);
+  const names=[...S.pumps].sort().join(', ');
+  s.style.display='block';
+  s.innerHTML=`✅ เลือก: ปั๊ม ${names} &nbsp;|&nbsp; รวม ${totalM3.toLocaleString()} m³/hr = <strong>${totalLpm.toLocaleString()} LPM</strong>`;
+}
+function checkWaterInput(){
+  const m3=parseFloat(document.getElementById('waterTankM3').value)||0;
+  const liters=m3*1000;
+  // sync hidden field
+  document.getElementById('waterTank').value=liters;
+  const iw=document.getElementById('waterTankM3').parentElement;
+  iw.style.borderColor=m3>0?'var(--Gb)':'var(--R)';
+  document.getElementById('waterWarn').style.display=m3>0?'none':'block';
+  // show liter conversion
+  const dispEl=document.getElementById('waterM3Display');
+  if(m3>0){
+    dispEl.style.display='block';
+    document.getElementById('waterLiterVal').textContent=liters.toLocaleString('th-TH');
+  } else {
+    dispEl.style.display='none';
+  }
+  tryAutoCalc();
+}
+
+// Show pump LPM values in pump selector cards
+document.addEventListener('DOMContentLoaded',()=>{
+  // Set LPM display for pump cards
+  const lpmA=Math.round(950*1000/60);
+  const lpmC=Math.round(1022*1000/60);
+  ['pump_A','pump_B'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.querySelector('.ts').textContent=lpmA.toLocaleString()+' LPM';
+  });
+  ['pump_C','pump_D'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.querySelector('.ts').textContent=lpmC.toLocaleString()+' LPM';
+  });
+});
+
+// ── LIVE DIM CALC ──
+function onDim(){
+  const D=parseFloat(document.getElementById('diameter').value)||0;
+  const W=parseFloat(document.getElementById('dW').value)||0;
+  const L=parseFloat(document.getElementById('dL').value)||0;
+  const H=parseFloat(document.getElementById('dH').value)||0;
+  const fw=parseFloat(document.getElementById('foamDamW').value)||0.61;
+  const box=document.getElementById('dimBox');
+  const lines=[];
+
+  if(S.shape==='circle'&&D>0){
+    const r=D/2;
+    const A=Math.PI*r*r;
+    const C=Math.PI*D;  // เส้นรอบวง
+    lines.push(`R = D/2 = <b>${r} m</b>`);
+    lines.push(`พื้นที่ (A) = πR² = π×${r}² = <b>${A.toFixed(2)} m²</b>`);
+    lines.push(`เส้นรอบวง (C) = πD = π×${D} = <b>${C.toFixed(2)} m</b>`);
+    if(H>0){
+      const Slat=C*H;  // พื้นที่ผิวข้าง
+      const Stotal=2*A+Slat;
+      lines.push(`พื้นที่ผิวด้านข้าง = C×H = ${C.toFixed(2)}×${H} = <b>${Slat.toFixed(2)} m²</b>`);
+      lines.push(`พื้นที่ผิวรวม (ฝา 2 ข้าง + ข้าง) = <b>${Stotal.toFixed(2)} m²</b>`);
+    }
+    if(S.roof==='efr'){
+      const ri=r-fw;
+      const M1=Math.PI*r*r;
+      const M2=Math.PI*ri*ri;
+      const net=M1-M2;
+      lines.push(`── Foam Dam (EFR) ──`);
+      lines.push(`M₁ = π×${r}² = <b>${M1.toFixed(2)} m²</b>`);
+      lines.push(`M₂ = π×${ri.toFixed(2)}² = <b>${M2.toFixed(2)} m²</b>`);
+      lines.push(`Net Foam Dam = M₁−M₂ = <b>${net.toFixed(2)} m²</b>`);
+    }
+    if(S.roof==='cone'){
+      lines.push(`── Dome/Cone Roof Lid ──`);
+      lines.push(`พื้นที่ฝาถัง (Dome Top) = πR² = <b>${A.toFixed(2)} m²</b>`);
+      lines.push(`⚠️ พื้นที่รวมคำนวณโฟม = พื้นที่ฐาน + ฝาถัง = ${A.toFixed(2)} + ${A.toFixed(2)} = <b>${(2*A).toFixed(2)} m²</b>`);
+    }
+  } else if(S.shape==='rect'&&W>0&&L>0){
+    const A=W*L;
+    const P=2*(W+L);
+    lines.push(`พื้นที่ (A) = W×L = ${W}×${L} = <b>${A.toFixed(2)} m²</b>`);
+    lines.push(`เส้นรอบรูป (P) = 2(W+L) = 2×(${W}+${L}) = <b>${P.toFixed(2)} m</b>`);
+    if(H>0){
+      lines.push(`พื้นที่ผิวด้านข้าง = P×H = ${P.toFixed(2)}×${H} = <b>${(P*H).toFixed(2)} m²</b>`);
+    }
+    if(S.roof==='cone'){
+      lines.push(`── Dome/Cone Roof Lid ──`);
+      lines.push(`พื้นที่ฝาถัง (Dome Top) = W×L = <b>${A.toFixed(2)} m²</b>`);
+      lines.push(`⚠️ พื้นที่รวมคำนวณโฟม = พื้นที่ฐาน + ฝาถัง = ${A.toFixed(2)} + ${A.toFixed(2)} = <b>${(2*A).toFixed(2)} m²</b>`);
+    }
+  }
+
+  if(lines.length){
+    document.getElementById('dimVal').innerHTML=lines.join('<br>');
+    box.style.display='block';
+  } else { box.style.display='none'; }
+  tryAutoCalc();
+}
+
+// ── HELPERS ──
+function getArea(){
+  if(S.shape==='circle'){
+    const d=parseFloat(document.getElementById('diameter').value)||0;
+    return{area:Math.PI*(d/2)**2,lbl:`π×(${d}/2)²`,d};
+  }
+  const w=parseFloat(document.getElementById('dW').value)||0;
+  const l=parseFloat(document.getElementById('dL').value)||0;
+  return{area:w*l,lbl:`${w}×${l}`,d:0};
+}
+function fmt(n,dec=0){return Number(n).toLocaleString('th-TH',{maximumFractionDigits:dec});}
+function validate(){
+  if(!S.roof) return 'กรุณาเลือกประเภทระบบ/หลังคาถัง';
+  const rcfg=ROOF[S.roof];
+  if(S.roof==='spill_rack'&&!S.spillSub) return 'กรุณาเลือกประเภทย่อย Spill Loading Rack';
+  // fuel required only when DT depends on it (not for fixed-DT roofs)
+  if(rcfg.fixedDt===null&&!S.fuel) return 'กรุณาเลือกประเภทเชื้อเพลิง (DT ขึ้นกับประเภทเชื้อเพลิง)';
+  S.shape='circle'; // always circle
+  const{area}=getArea();
+  if(!(area>0)) return 'กรุณากรอกขนาดถัง';
+  if(!S.foam) return 'กรุณาเลือกประเภทน้ำยาโฟม';
+  if(!S.conc) return 'กรุณาเลือก Foam Concentration';
+  const wTank=parseFloat(document.getElementById('waterTank').value)||0;
+  if(!(wTank>0)) return 'กรุณากรอกปริมาณน้ำทั้งหมดที่มีอยู่ (จำเป็นต้องกรอกก่อนคำนวณ)';
+  return null;
+}
+function resetAll(){
+  Object.assign(S,{roof:null,fuel:null,shape:null,foam:null,conc:null,cool:'oil',mob:'monitor',spillSub:null,spillSubAR:4.1,spillSubLabel:''});
+  S.pumps=new Set();
+  document.querySelectorAll('.tc').forEach(e=>e.classList.remove('selA','selB','selG'));
+  const d1=document.getElementById('wc_oil');if(d1)d1.classList.add('selG');
+  const d2=document.getElementById('mob_monitor');if(d2)d2.classList.add('selB');
+  ['diameter','dW','dL','dH','waterTank','tankTag'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  const wm3=document.getElementById('waterTankM3');if(wm3)wm3.value='';
+  const wdisp=document.getElementById('waterM3Display');if(wdisp)wdisp.style.display='none';
+  document.getElementById('foamDamW').value='0.61';
+  document.getElementById('mobFlowD').value='1900';
+  document.getElementById('mobCntD').value='3';
+  // Always circle shape
+  S.shape='circle';
+  document.getElementById('dimCircle').style.display='block';
+  document.getElementById('dimRect').style.display='none';
+  document.getElementById('dimHBox').style.display='none';
+  // Reset new tank type UI
+  document.getElementById('coneMethodBox').style.display='none';
+  document.getElementById('floatingMethodBox').style.display='none';
+  document.getElementById('dimBox').style.display='none';
+  document.getElementById('dtInfo').style.display='none';
+  document.getElementById('fuelNote').style.display='none';
+  document.getElementById('pumpSummary').style.display='none';
+  document.getElementById('waterWarn').style.display='none';
+  const wm3El=document.getElementById('waterTankM3');if(wm3El)wm3El.parentElement.style.borderColor='var(--R)';
+  // reset fuel cards to hidden (before roof selected)
+  ['f_low30','f_low50','f_high55','f_high65'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  document.getElementById('cfgRow').style.display='none';
+  document.getElementById('resArea').style.display='none';
+  const _r1=document.getElementById('coolCompare');if(_r1)_r1.style.display='none';
+  const _r2=document.getElementById('apCompareSection');if(_r2)_r2.style.display='none';
+  document.getElementById('emptySt').style.display='flex';
+  document.getElementById('rtBadge').style.display='none';
+  showTab('in');
+}
+
+// ── REAL-TIME AUTO CALC ──
+function tryAutoCalc(){
+  const err=validate();
+  if(!err){
+    doCalc();
+    document.getElementById('rtBadge').style.display='block';
+    // On mobile keep showing input tab unless user manually goes to output
+    if(window.innerWidth>=900){
+      // desktop: always show result
+    }
+  }
+}
+
+// ── CALCULATE ──
+function calculate(){
+  const err=validate();if(err){alert('⚠️ '+err);return;}
+  doCalc();
+  showTab('out');
+}
+function recalc(){doCalc();}
+
+function doCalc(){
+  const conc=parseFloat(S.conc),pct=conc*100;
+  const{area:totalArea,lbl:areaLbl,d:D}=getArea();
+  const H=parseFloat(document.getElementById('dH').value)||0;
+  const fw=parseFloat(document.getElementById('foamDamW').value)||0.61;
+  const tag=document.getElementById('tankTag').value||'ถัง';
+
+  // ── Fixed System ──
+  const rcfg=ROOF[S.roof];
+  const fcfg=S.fuel?FUEL[S.fuel]:null;
+  const fixedAR=rcfg.ar;
+  const fixedDT=rcfg.fixedDt!==null?rcfg.fixedDt:(fcfg?fcfg.dt:30);
+  const fuelLabel=S.roof==='spill_rack'
+    ? `Spill Loading Rack — ${S.spillSubLabel} · DT ${fixedDT} นาที`
+    : fcfg?fcfg.label:`DT คงที่ ${fixedDT} นาที (ไม่ขึ้นกับเชื้อเพลิง)`;
+
+  let fixedArea=totalArea,fixedAreaLbl=areaLbl;
+  let domeLidArea=0,domeLidLbl='';
+  if(S.roof==='efr'&&S.shape==='circle'&&D>0){
+    const r=D/2,ri=r-fw;
+    fixedArea=Math.PI*(r*r-ri*ri);
+    fixedAreaLbl=`M₁−M₂=π×(${r}²−${ri.toFixed(2)}²)`;
+  }
+  if(S.roof==='cone'&&totalArea>0){
+    // Dome/Cone Roof: must calculate both base area + lid (top) area
+    domeLidArea=totalArea; // lid = same area as base (circle πr² or rect W×L)
+    const shapeDesc=S.shape==='circle'?`π×(${D/2})² = ${totalArea.toFixed(2)} m²`:`W×L = ${totalArea.toFixed(2)} m²`;
+    domeLidLbl=`ฝาถัง Dome = ${shapeDesc}`;
+    fixedArea=totalArea+domeLidArea;
+    fixedAreaLbl=`พื้นที่ฐาน + ฝาถัง = ${totalArea.toFixed(2)}+${domeLidArea.toFixed(2)}`;
+  }
+  const fixedAP=fixedAR*fixedArea;
+  const fixedW=fixedAP*fixedDT;
+  const fixedF=fixedW*conc;
+
+  // ── Mobile System (Monitor only) ──
+  const mobAR=9.8;
+  const mobDT=50;
+  const mobLbl='Foam Monitor';
+  const mobNeeded=mobAR*totalArea;
+  const mobFlow=parseFloat(document.getElementById('mobFlowD').value)||1900;
+  const mobCnt=parseInt(document.getElementById('mobCntD').value)||3;
+  const mobActual=mobFlow*mobCnt;
+  const mobOk=mobActual>=mobNeeded;
+  const mobWN=mobNeeded*mobDT,mobWA=mobActual*mobDT;
+  const mobFN=mobWN*conc,mobFA=mobWA*conc;
+
+  // ── Water Cooling — all 4 types ──
+  const selCC=COOL[S.cool];
+  const coolAR=selCC.ar,coolDT=120;
+  const coolAP=coolAR*totalArea,coolW=coolAP*coolDT;
+  const allCool=[
+    {key:'oil',   ...COOL.oil,   ap:2.0*totalArea,  water:2.0*totalArea*coolDT},
+    {key:'vessel',...COOL.vessel,ap:10.2*totalArea, water:10.2*totalArea*coolDT},
+    {key:'pump',  ...COOL.pump,  ap:20.4*totalArea, water:20.4*totalArea*coolDT},
+    {key:'pool',  ...COOL.pool,  ap:12.2*totalArea, water:12.2*totalArea*coolDT},
+  ];
+
+  // ── Pump & Water ──
+  const totalPumpLpm=[...S.pumps].reduce((sum,id)=>sum+PUMP_SPECS[id].lpm,0);
+  const pumpNames=[...S.pumps].sort().join(', ');
+  const wTank=parseFloat(document.getElementById('waterTank').value)||0;
+
+  // ── RENDER ──
+  document.getElementById('emptySt').style.display='none';
+  document.getElementById('cfgRow').style.display='grid';
+  const ra=document.getElementById('resArea');
+  ra.style.display='none';void ra.offsetWidth;ra.style.display='block';ra.classList.add('show');
+
+  document.getElementById('resTitle').textContent='ผลการคำนวณ — '+tag;
+  document.getElementById('resSub').innerHTML=
+    `<span class="pill">🏭 ${rcfg.label.split('—')[0].trim()}</span>`+
+    `<span class="pill">${fuelLabel}</span>`+
+    `<span class="pill">🧪 ${S.foam} ${pct}%</span>`+
+    `<span class="pill">📐 A = ${fmt(totalArea,1)} m²</span>`+
+    `<span class="pill">⏱ DT = ${fixedDT} นาที</span>`;
+
+  // Summary cards (3 main systems - no spill dike)
+  document.getElementById('sumGrid').innerHTML=[
+    {l:'Fixed System AP',   v:fmt(fixedAP,0),   u:'LPM', c:'a', sub:`น้ำยาโฟม ${fmt(fixedF,0)} L`},
+    {l:'Mobile System AP',  v:fmt(mobActual,0), u:'LPM', c:'b', sub:mobOk?`โฟม ${fmt(mobFA,0)} L`:'⚠️ ไม่เพียงพอ'},
+    {l:'Water Cooling AP',  v:fmt(coolAP,0),    u:'LPM', c:'g', sub:`น้ำ ${fmt(coolW,0)} L`},
+  ].map(c=>`<div class="sc ${c.c}"><div class="sl">${c.l}</div><div class="sv">${c.v}</div><div class="su">${c.u}</div><div style="font-size:10px;color:inherit;opacity:.7;margin-top:2px">${c.sub}</div></div>`).join('');
+
+  // ── Water Status Box ──
+  const wtN_ws=fixedW+coolW+mobWA;
+  const wtOk_ws=wTank>=wtN_ws;
+  const wDeficit=wtN_ws-wTank;
+  const wTankM3=(wTank/1000);
+  const wtNM3=(wtN_ws/1000);
+  const wBox=document.getElementById('waterStatusBox');
+  const wBorderCol=wtOk_ws?'#6ee7b7':'#fca5a5';
+  const wBgCol=wtOk_ws?'#f0fdf4':'#fff1f2';
+  const wHdrCol=wtOk_ws?'#047857':'#b91c1c';
+  const wIcon=wtOk_ws?'✅':'❌';
+  const wStatus=wtOk_ws?'ปริมาณน้ำเพียงพอ':'ปริมาณน้ำไม่เพียงพอ';
+  wBox.style.display='block';
+  wBox.innerHTML=`<div style="background:${wBgCol};border:2px solid ${wBorderCol};border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.07)">
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px">
+      <span style="font-size:20px">${wIcon}</span>
+      <div>
+        <div style="font-size:13px;font-weight:800;color:${wHdrCol}">${wStatus}</div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:1px">สรุปปริมาณน้ำที่จำเป็น vs ที่มีอยู่</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      <div style="background:#fff;border:1.5px solid ${wBorderCol};border-radius:9px;padding:11px 13px">
+        <div style="font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">น้ำที่ต้องการรวม</div>
+        <div style="font-family:var(--m);font-size:16px;font-weight:800;color:var(--tx)">${fmt(wtN_ws,0)}</div>
+        <div style="font-size:10px;color:var(--tx3)">ลิตร = ${fmt(wtNM3,2)} m³</div>
+        <div style="font-size:9.5px;color:var(--tx3);margin-top:4px;line-height:1.5">Fixed + Cooling + Mobile</div>
+      </div>
+      <div style="background:#fff;border:2px solid ${wBorderCol};border-radius:9px;padding:11px 13px">
+        <div style="font-size:10px;font-weight:700;color:${wHdrCol};text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">น้ำที่มีอยู่</div>
+        <div style="font-family:var(--m);font-size:16px;font-weight:800;color:${wHdrCol}">${fmt(wTank,0)}</div>
+        <div style="font-size:10px;color:var(--tx3)">ลิตร = ${fmt(wTankM3,2)} m³</div>
+        <div style="font-size:9.5px;font-weight:700;margin-top:4px;color:${wHdrCol}">${wtOk_ws?'✅ เพียงพอ':'❌ ขาด '+fmt(wDeficit,0)+' L ('+fmt(wDeficit/1000,2)+' m³)'}</div>
+      </div>
+    </div>
+    ${!wtOk_ws?`<div style="margin-top:10px;padding:8px 12px;background:#fee2e2;border-radius:8px;font-size:11px;color:#991b1b;font-weight:600">⚠️ ต้องเพิ่มน้ำอีก <strong>${fmt(wDeficit,0)} ลิตร</strong> (${fmt(wDeficit/1000,2)} m³) เพื่อให้เพียงพอ</div>`:''}
+  </div>`;
+
+  // ── Cool comparison bars in Water Cooling cfg-box ──
+  const _coolIcons={oil:'🛢️',vessel:'⚗️',pump:'⚙️',pool:'🔥'};
+  const _coolCmp=document.getElementById('coolCompare');
+  const _coolBars=document.getElementById('coolBars');
+  if(_coolCmp&&_coolBars&&totalArea>0){
+    const _maxAP=Math.max(...allCool.map(c=>c.ar*totalArea));
+    _coolBars.innerHTML=allCool.map(c=>{
+      const _ap=c.ar*totalArea;
+      const _pct=_maxAP>0?(_ap/_maxAP*100):0;
+      const _sel=c.key===S.cool;
+      const _col=_sel?'var(--G)':'var(--bdr2)';
+      const _tc=_sel?'var(--G)':'var(--tx2)';
+      return`<div style="margin-bottom:7px">
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:${_sel?700:500};color:${_tc};margin-bottom:2px">
+          <span>${_coolIcons[c.key]||'•'} ${c.label}${_sel?' ✅':''}</span>
+          <span style="font-family:var(--m)">${fmt(_ap,0)} LPM</span>
+        </div>
+        <div style="background:#d1fae5;border-radius:4px;height:7px;overflow:hidden">
+          <div style="height:100%;width:${_pct.toFixed(1)}%;background:${_col};border-radius:4px;transition:width .4s ease"></div>
+        </div>
+        <div style="font-size:9px;color:var(--tx3);margin-top:1px">AP = ${c.ar} × ${fmt(totalArea,2)} m²</div>
+      </div>`;
+    }).join('');
+    _coolCmp.style.display='block';
+  }
+
+  // ── AP comparison bar chart (all 4 systems) ──
+  const _apSec=document.getElementById('apCompareSection');
+  const _apBars=document.getElementById('apBars');
+  if(_apSec&&_apBars&&totalArea>0){
+    const _sys=[
+      {l:'Fixed System',  v:fixedAP,      col:'#f59e0b', icon:'🔴', sub:`AP = ${fixedAR} LPM/m² × ${fmt(fixedArea,2)} m²`},
+      {l:'Mobile System', v:mobActual,    col:'#3b82f6', icon:'🚒', sub:`${mobCnt} monitor × ${fmt(mobFlow,0)} LPM${mobOk?'':' ⚠️'}`},
+      {l:'Water Cooling', v:coolAP,       col:'#10b981', icon:'💧', sub:`AP = ${coolAR} LPM/m² × ${fmt(totalArea,2)} m²`},
+    ];
+    const _maxV=Math.max(..._sys.map(s=>s.v));
+    _apBars.innerHTML=_sys.map(s=>{
+      const _p=_maxV>0?(s.v/_maxV*100):0;
+      return`<div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-size:12.5px;font-weight:700;color:var(--tx)">${s.icon} ${s.l}</span>
+          <span style="font-family:var(--m);font-size:14px;font-weight:800;color:${s.col}">${fmt(s.v,0)} <span style="font-size:10px;font-weight:500;color:var(--tx3)">LPM</span></span>
+        </div>
+        <div style="background:#e5e7eb;border-radius:6px;height:13px;overflow:hidden;margin-bottom:2px">
+          <div style="height:100%;width:${_p.toFixed(1)}%;background:linear-gradient(90deg,${s.col},${s.col}bb);border-radius:6px;transition:width .5s ease"></div>
+        </div>
+        <div style="font-size:10px;color:var(--tx3)">${s.sub}</div>
+      </div>`;
+    }).join('');
+    _apSec.style.display='block';
+  }
+
+  // ── mksec helper ──
+  function mksec(id,col,title,rows){
+    return`<div class="rsec">
+      <div class="rshdr" onclick="tog('${id}')">
+        <div class="rsdot" style="background:${col}"></div>
+        <div class="rstit" style="color:${col}">${title}</div>
+        <span class="rschev" id="chev_${id}">▼</span>
+      </div>
+      <div class="rsbody" id="body_${id}">
+        ${rows.map(r=>{
+          if(r.sep) return`<div class="rrow sep"><div class="rl">${r.l}</div><div class="rf"></div><div class="rv"></div><div class="ru"></div></div>`;
+          const hl=r.hl==='a'?'ha':r.hl==='b'?'hb':r.hl==='g'?'hg':r.hl==='p'?'hp':'';
+          return`<div class="rrow ${hl}"><div class="rl">${r.l}</div><div class="rf">${r.f||''}</div><div class="rv">${r.v}</div><div class="ru">${r.u||''}</div></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  let html='';
+
+  // FIXED
+  const frows=[
+    {l:'ระบบ/ประเภท',  f:'—',        v:rcfg.label,    u:''},
+    {l:'Application Point (AP)',f:'NFPA 11',v:fixedAR.toFixed(1),u:'LPM/m²'},
+  ];
+  if(S.roof==='efr'&&S.shape==='circle'&&D>0){
+    const r=D/2,ri=r-fw;
+    frows.push({l:'M₁ (full circle)', f:`π×${r}²`,          v:fmt(Math.PI*r*r,2), u:'m²'});
+    frows.push({l:'M₂ (inner pontoon)',f:`π×${ri.toFixed(2)}²`,v:fmt(Math.PI*ri*ri,2),u:'m²'});
+    frows.push({l:'Foam Dam Net Area', f:'M₁−M₂',             v:fmt(fixedArea,2),   u:'m²',hl:'a'});
+  } else if(S.roof==='cone'&&totalArea>0){
+    frows.push({l:'พื้นที่ฐานถัง (Base)',f:areaLbl,v:fmt(totalArea,2),u:'m²'});
+    frows.push({l:'พื้นที่ฝาถัง Dome (Lid)',f:domeLidLbl,v:fmt(domeLidArea,2),u:'m²'});
+    frows.push({l:'พื้นที่รวม (Base + Lid)',f:`${fmt(totalArea,2)}+${fmt(domeLidArea,2)}`,v:fmt(fixedArea,2),u:'m²',hl:'a'});
+  } else {
+    frows.push({l:'พื้นที่ (A)',f:fixedAreaLbl,v:fmt(fixedArea,2),u:'m²'});
+  }
+  frows.push(
+    {l:'AP รวม',f:`${fixedAR}×${fmt(fixedArea,2)}`,v:fmt(fixedAP,2),u:'LPM',hl:'a'},
+    {l:'Discharge Time (DT)',f:'NFPA 11',v:fixedDT,u:'นาที'},
+    {l:'ปริมาณน้ำ',f:`${fmt(fixedAP,1)}×${fixedDT}`,v:fmt(fixedW,0),u:'ลิตร',hl:'a'},
+    {l:`น้ำยาโฟม ${pct}%`,f:`${fmt(fixedW,0)}×${conc}`,v:fmt(fixedF,0),u:'ลิตร',hl:'a'}
+  );
+  html+=mksec('fixed','#f59e0b','🔴 FIXED SYSTEM — Fixed Foam Discharge Outlet',frows);
+
+  // MOBILE
+  html+=mksec('mobile','#3b82f6',`🚒 MOBILE SYSTEM — ${mobLbl}`,[
+    {l:'ประเภท',f:'—',v:mobLbl,u:''},
+    {l:'Application Point (AP)',f:'NFPA 11',v:mobAR.toFixed(1),u:'LPM/m²'},
+    {l:'พื้นที่',f:areaLbl,v:fmt(totalArea,2),u:'m²'},
+    {l:'AP ที่ต้องการ',f:`${mobAR}×${fmt(totalArea,2)}`,v:fmt(mobNeeded,2),u:'LPM',hl:'b'},
+    {l:'──── อุปกรณ์จริง ────',sep:true},
+    {l:`Flow / ${S.mob==='monitor'?'Monitor':'Nozzle'}`,f:'ที่กำหนด',v:fmt(mobFlow,0),u:'LPM'},
+    {l:'จำนวน',f:'ที่กำหนด',v:mobCnt,u:'ตัว'},
+    {l:'AP จริง',f:`${fmt(mobFlow,0)}×${mobCnt}`,v:fmt(mobActual,0),u:'LPM',hl:'b'},
+    {l:'สถานะ',f:`${fmt(mobActual,0)} vs ${fmt(mobNeeded,0)} LPM`,v:mobOk?'✅ เพียงพอ':'⚠️ ไม่เพียงพอ',u:''},
+    {l:'──── ปริมาณการใช้ ────',sep:true},
+    {l:'Discharge Time (DT)',f:'NFPA 11',v:mobDT,u:'นาที'},
+    {l:'น้ำ (ต้องการ)',f:`${fmt(mobNeeded,1)}×${mobDT}`,v:fmt(mobWN,0),u:'ลิตร',hl:'b'},
+    {l:'น้ำ (จริง)',f:`${fmt(mobActual,0)}×${mobDT}`,v:fmt(mobWA,0),u:'ลิตร'},
+    {l:`โฟม ${pct}% (ต้องการ)`,f:`${fmt(mobWN,0)}×${conc}`,v:fmt(mobFN,0),u:'ลิตร',hl:'b'},
+    {l:`โฟม ${pct}% (จริง)`,f:`${fmt(mobWA,0)}×${conc}`,v:fmt(mobFA,0),u:'ลิตร'},
+  ]);
+
+  // WATER COOLING — show all 4, highlight selected
+  const coolRows=[
+    {l:'ระบบที่เลือก',f:'—',v:selCC.label,u:''},
+    {l:'อ้างอิง',f:'—',v:selCC.ref,u:''},
+    {l:'Application Point (AP)',f:selCC.ref,v:coolAR.toFixed(1),u:'LPM/m²'},
+    {l:'พื้นที่',f:areaLbl,v:fmt(totalArea,2),u:'m²'},
+    {l:'AP รวม',f:`${coolAR}×${fmt(totalArea,2)}`,v:fmt(coolAP,2),u:'LPM',hl:'g'},
+    {l:'Discharge Time (DT)',f:'IP Code / NFPA 15',v:coolDT,u:'นาที'},
+    {l:'ปริมาณน้ำ',f:`${fmt(coolAP,1)}×${coolDT}`,v:fmt(coolW,0),u:'ลิตร',hl:'g'},
+  ];
+  html+=mksec('cooling','#10b981','💧 WATER COOLING SYSTEM — IP Code / NFPA 15',coolRows);
+
+  // ── SPILL LOADING RACK — NFPA 11 ──
+  // Sub-types per NFPA 11 Table 5.3.3
+  const spillRackTypes = [
+    { id:'rack_afff',    label:'AFFF (Hydrocarbon ≤10%)',      ar:4.1,  dt:15, foam:'AFFF',    color:'#0ea5e9' },
+    { id:'rack_arafff',  label:'AR-AFFF (Polar Solvent ≤10%)', ar:4.1,  dt:15, foam:'AR-AFFF', color:'#6366f1' },
+    { id:'rack_fp',      label:'Fluoroprotein / SFFF (HC)',     ar:6.5,  dt:15, foam:'FP/SFFF', color:'#10b981' },
+    { id:'rack_alc',     label:'AR-AFFF (Polar Solvent >10%)', ar:6.5,  dt:15, foam:'AR-AFFF', color:'#f59e0b' },
+  ];
+  let rackHtml = `<div class="rsec">
+    <div class="rshdr" onclick="tog('spillrack')">
+      <div class="rsdot" style="background:#0ea5e9"></div>
+      <div class="rstit" style="color:#0ea5e9">🚛 SPILL LOADING RACK — NFPA 11 Table 5.3.3</div>
+      <span class="rschev" id="chev_spillrack">▼</span>
+    </div>
+    <div class="rsbody" id="body_spillrack">
+      <div style="padding:12px 16px 4px">
+        <div style="font-size:11px;color:var(--tx3);font-weight:600;margin-bottom:10px;padding:8px 11px;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:8px">
+          📖 อ้างอิง NFPA 11 — Application Rate: <strong>4.1 หรือ 6.5 LPM/m²</strong> · Discharge Time: <strong>15 นาที</strong> · พื้นที่คิด: พื้นที่ฐานถัง (A)
+        </div>
+      </div>`;
+  spillRackTypes.forEach(t => {
+    const ap = t.ar * totalArea;
+    const w  = ap * t.dt;
+    const f  = w * conc;
+    rackHtml += `
+      <div style="border-top:1px solid #f0f2f5">
+        <div style="padding:9px 16px 3px;background:#f8f9fb;display:flex;align-items:center;gap:7px">
+          <div style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0"></div>
+          <span style="font-size:11.5px;font-weight:800;color:${t.color}">${t.label}</span>
+          <span style="font-family:var(--m);font-size:10px;color:var(--tx3);margin-left:auto">โฟม: ${t.foam} · DT ${t.dt} min</span>
+        </div>
+        <div class="rrow"><div class="rl">Application Rate (AR)</div><div class="rf">NFPA 11</div><div class="rv">${t.ar.toFixed(1)}</div><div class="ru">LPM/m²</div></div>
+        <div class="rrow"><div class="rl">พื้นที่ฐาน (A)</div><div class="rf">${areaLbl}</div><div class="rv">${fmt(totalArea,2)}</div><div class="ru">m²</div></div>
+        <div class="rrow ha"><div class="rl">AP รวม</div><div class="rf">${t.ar}×${fmt(totalArea,2)}</div><div class="rv" style="color:${t.color}">${fmt(ap,2)}</div><div class="ru">LPM</div></div>
+        <div class="rrow"><div class="rl">Discharge Time (DT)</div><div class="rf">NFPA 11</div><div class="rv">${t.dt}</div><div class="ru">นาที</div></div>
+        <div class="rrow ha"><div class="rl">ปริมาณน้ำ</div><div class="rf">${fmt(ap,1)}×${t.dt}</div><div class="rv" style="color:${t.color}">${fmt(w,0)}</div><div class="ru">ลิตร</div></div>
+        <div class="rrow ha"><div class="rl">น้ำยาโฟม ${pct}%</div><div class="rf">${fmt(w,0)}×${conc}</div><div class="rv" style="color:${t.color}">${fmt(f,0)}</div><div class="ru">ลิตร</div></div>
+      </div>`;
+  });
+  rackHtml += `</div></div>`;
+  html += rackHtml;
+
+  // PROTECTION FOR SMALL SPILL FIRES (Hose Stream)
+  const _tankD=S.shape==='circle'?(parseFloat(document.getElementById('diameter').value)||0):0;
+  let _hose=1,_dt2=10;
+  if(_tankD>36){_hose=3;_dt2=30;}
+  else if(_tankD>19.5){_hose=2;_dt2=20;}
+  const _hoseAP=190*_hose;
+  const _hoseW=_hoseAP*_dt2;
+  const _rows=[
+    {diam:'Up to 19.5 m', n:1, diamDT:'Up to 10.5 m', dt:10, hi:_tankD>0&&_tankD<=19.5},
+    {diam:'19.5 to 36 m', n:2, diamDT:'10.5 to 28.5 m',dt:20, hi:_tankD>19.5&&_tankD<=36},
+    {diam:'Over 36 m',    n:3, diamDT:'Over 28.5 m',    dt:30, hi:_tankD>36},
+  ];
+  html+=`<div class="rsec">
+    <div class="rshdr" onclick="tog('smallspill')">
+      <div class="rsdot" style="background:#d97706"></div>
+      <div class="rstit" style="color:#d97706">🚿 PROTECTION FOR SMALL SPILL FIRES — 190 L/min / Hose Stream</div>
+      <span class="rschev" id="chev_smallspill">▼</span>
+    </div>
+    <div class="rsbody" id="body_smallspill">
+      <div style="padding:14px 16px">
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:11px;font-weight:600;display:flex;align-items:center;gap:6px">
+          <span>📖</span><span>อ้างอิง NFPA 11 — Hose stream discharge rate: <strong>190 L/min</strong> ต่อสาย</span>
+        </div>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:420px">
+          <thead>
+            <tr style="background:#fffbeb">
+              <th style="padding:9px 10px;text-align:left;font-weight:700;color:#92400e;border-bottom:2px solid #fcd34d;white-space:nowrap">Diameter of largest tank</th>
+              <th style="padding:9px 10px;text-align:center;font-weight:700;color:#92400e;border-bottom:2px solid #fcd34d;white-space:nowrap">Min. Hose Streams</th>
+              <th style="padding:9px 10px;text-align:center;font-weight:700;color:#92400e;border-bottom:2px solid #fcd34d;white-space:nowrap">Diameter of largest tank</th>
+              <th style="padding:9px 10px;text-align:center;font-weight:700;color:#92400e;border-bottom:2px solid #fcd34d;white-space:nowrap">Discharge Time (min)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${_rows.map((r,i)=>`<tr style="background:${r.hi?'#fffbeb':'#fff'};${i<2?'border-bottom:1px solid #f0f2f5':''}">
+              <td style="padding:9px 10px;color:var(--tx);font-weight:${r.hi?700:400}">${r.diam}</td>
+              <td style="padding:9px 10px;text-align:center;font-family:var(--m);font-size:14px;font-weight:800;color:${r.hi?'var(--A)':'var(--tx)'}">${r.n}</td>
+              <td style="padding:9px 10px;text-align:center;color:var(--tx);font-weight:${r.hi?700:400}">${r.diamDT}</td>
+              <td style="padding:9px 10px;text-align:center;font-family:var(--m);font-size:14px;font-weight:800;color:${r.hi?'var(--A)':'var(--tx)'}">${r.dt}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+        </div>
+        ${_tankD>0?`<div style="margin-top:12px;padding:10px 13px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:9px;font-size:12px;line-height:1.8">
+          <div style="font-weight:800;color:#92400e;margin-bottom:2px">🛢️ ถังนี้ (D = ${_tankD} m) — ผลการคำนวณ</div>
+          <div style="color:var(--tx2)">จำนวน Hose Stream: <strong style="color:var(--A)">${_hose} สาย</strong> &nbsp;|&nbsp; AP = ${_hose}×190 = <strong style="color:var(--A)">${_hoseAP.toLocaleString()} LPM</strong></div>
+          <div style="color:var(--tx2)">Discharge Time: <strong>${_dt2} นาที</strong> &nbsp;|&nbsp; ปริมาณน้ำ = ${_hoseAP.toLocaleString()}×${_dt2} = <strong style="color:var(--A)">${_hoseW.toLocaleString()} L</strong></div>
+        </div>`:'<div style="margin-top:10px;padding:8px 12px;background:#f3f4f6;border-radius:8px;font-size:11px;color:var(--tx3)">⚠️ กรอกเส้นผ่านศูนย์กลางถัง (วงกลม) เพื่อดูผลลัพธ์</div>'}
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('resSecs').innerHTML=html;
+
+  // PUMP & WATER CHECK
+  const ps=document.getElementById('pumpSec');
+  const needed=fixedAP+coolAP+mobActual;
+  const avail=totalPumpLpm;
+  const ok=avail>0&&avail>=needed;
+  const wtN=fixedW+coolW+mobWA;
+  const wtOk=wTank>=wtN;
+  const pumpLabel=pumpNames?`ปั๊ม ${pumpNames}`:'(ยังไม่ได้เลือก)';
+
+  ps.innerHTML=`<div class="rsec">
+    <div class="rshdr" onclick="tog('pump')">
+      <div class="rsdot" style="background:#60a5fa"></div>
+      <div class="rstit" style="color:#60a5fa">🔩 ตรวจสอบ Fire Pump &amp; ปริมาณน้ำ</div>
+      <span class="rschev" id="chev_pump">▼</span>
+    </div>
+    <div class="rsbody" id="body_pump">
+      <div class="pgrid">
+        <div class="pcard"><div class="pl">Flow ที่ต้องการรวม</div>
+          <div class="pv" style="color:var(--tx)">${fmt(needed,0)}</div>
+          <div class="ps">Fixed + Cooling + Mobile (LPM)</div></div>
+        <div class="pcard ${avail>0?(ok?'ok':'fail'):''}">
+          <div class="pl">Flow จาก Pump (${pumpLabel})</div>
+          <div class="pv">${avail>0?fmt(avail,0):'—'}</div>
+          <div class="ps">${avail===0?'⚠️ ยังไม่ได้เลือก Pump':ok?'✅ เพียงพอ':'❌ ขาด '+fmt(needed-avail,0)+' LPM'}</div></div>
+        <div class="pcard"><div class="pl">น้ำที่ต้องการ (Fixed+Cooling+Mobile)</div>
+          <div class="pv" style="color:var(--tx)">${fmt(wtN,0)}</div><div class="ps">ลิตร (${fmt(wtN/1000,2)} m³)</div></div>
+        <div class="pcard ${wtOk?'ok':'fail'}">
+          <div class="pl">ปริมาณน้ำที่มีอยู่</div>
+          <div class="pv">${fmt(wTank,0)}</div>
+          <div class="ps">${wtOk?'✅ เพียงพอ':'⚠️ ขาด '+fmt(wtN-wTank,0)+' L'} &nbsp;|&nbsp; ${fmt(wTank/1000,2)} m³</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function tog(id){
+  const b=document.getElementById('body_'+id);
+  b.classList.toggle('hidden');
+  b.previousElementSibling.classList.toggle('coll');
+}
+
+// init
+window.onload=()=>{
+  S.shape='circle';
+  document.getElementById('dimCircle').style.display='block';
+  document.getElementById('dimHBox').style.display='block';
+  updateFuelCards();
+};
+</script>
+</body>
+</html>
